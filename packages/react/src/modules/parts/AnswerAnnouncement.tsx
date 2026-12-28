@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ModuleChat } from './useModuleChat.ts';
 import { spokenAnswer } from './spokenAnswer.ts';
+import { answerIsSaid } from './useRegionBusy.ts';
 
 // Long enough for a screen reader to read the region, which it does as the region changes.
 const SHOWN_MS = 1000;
@@ -22,9 +23,8 @@ export function AnswerAnnouncement({ chat: { busy, turns, error } }: AnswerAnnou
   useEffect(() => {
     const ended = wasBusy.current && !busy;
     wasBusy.current = busy;
-    const last = turns.at(-1);
-    if (ended && last && !last.stopped && !error) {
-      setLines(spokenAnswer(last.answer));
+    if (ended && answerIsSaid({ turns, error })) {
+      setLines(spokenAnswer(turns.at(-1)!.answer));
     }
   }, [busy, turns, error]);
   useEffect(() => {

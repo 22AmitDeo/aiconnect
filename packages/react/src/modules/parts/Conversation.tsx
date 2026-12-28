@@ -23,6 +23,7 @@ import { TurnBody } from './TurnBody.tsx';
 import type { TurnView } from './TurnBody.tsx';
 import { endedFree } from './useModuleChat.ts';
 import type { ModuleChat } from './useModuleChat.ts';
+import { useRegionBusy } from './useRegionBusy.ts';
 
 // How close to the bottom, in pixels, the visitor counts as following the answer.
 const FOLLOW_DISTANCE = 56;
@@ -182,12 +183,13 @@ export function Conversation({ chat, intro, suggestions, ...view }: Conversation
   const offersPlans = offersPlan(chat.refusal, state);
   const invites = chat.turns.length > 0 && !chat.pendingQuestion && freeEnded(state);
   const logRef = useRef<HTMLDivElement>(null);
+  const regionBusy = useRegionBusy(chat);
   const onScroll = useFollowAnswer(logRef, chat);
   useScrollsMark(logRef);
   const attachments = useMemo(() => attachmentsSoFar(chat.turns), [chat.turns]);
   const empty = chat.turns.length === 0 && !chat.pendingQuestion;
   return (
-    <div ref={logRef} className="aic-log" role="log" aria-busy={chat.busy} onScroll={onScroll}>
+    <div ref={logRef} className="aic-log" role="log" aria-busy={regionBusy} onScroll={onScroll}>
       {empty ? <EmptyConversation intro={intro} suggestions={suggestions} onPick={chat.ask} /> : null}
       <ol className="aic-turns">
         {chat.turns.map((turn, index) => (
@@ -204,7 +206,8 @@ export function Conversation({ chat, intro, suggestions, ...view }: Conversation
           </li>
         ) : null}
       </ol>
-      {chat.turns.length > 0 && !chat.busy && !chat.pendingQuestion ? <FreeLeft /> : null}
+      {/* The count left waits for the region, so a screen reader says it. */}
+      {chat.turns.length > 0 && !regionBusy && !chat.pendingQuestion ? <FreeLeft /> : null}
       {invites ? <FreeInvitation /> : null}
       {offersPlans ? <PlanOffer onActive={chat.retry} weekUsed={chat.refusal === 'free_week_used'} /> : null}
       {chat.error && !offersPlans && !(invites && endedFree(chat.refusal)) ? (

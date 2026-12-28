@@ -1,6 +1,7 @@
 // An answer that streams reaches a screen reader once, as it ends: its words enter a live region that is not busy,
 // which then empties, and an answer the visitor stopped is not said. The gateway is played, and the answer comes word
-// by word, since `route.fulfill` would give it whole.
+// by word, since `route.fulfill` would give it whole. That whole answer, which ends in the event of its last words, has
+// its own cases: the busy region must not say it too as it stops being busy.
 
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
@@ -41,10 +42,12 @@ const field = (page: Page) => page.locator('.aic-composer textarea, .aic-search-
 const said = (page: Page) => page.evaluate(() => (globalThis as { said?: string[] }).said?.join(' ') ?? '');
 
 // Opens a module, then keeps what live regions gain while they are not busy, which is what a screen reader says.
-async function openModule(page: Page, context: BrowserContext, module: string) {
-  await playGateway(context, { active: true });
+async function openModule(page: Page, context: BrowserContext, module: string, whole = false) {
+  await playGateway(context, { active: true, answer: SAID });
   await signedIn(page);
-  await streamAnswers(page);
+  if (!whole) {
+    await streamAnswers(page);
+  }
   await page.goto(`/?module=${module}&siteKey=${SITE_KEY}`);
   const opener = OPENERS[module];
   if (opener) {
@@ -72,6 +75,18 @@ for (const module of Object.keys(OPENERS)) {
     await page.keyboard.press('Enter');
     await expect(page.locator('.aic-answer')).toHaveText(SAID);
     await expect.poll(() => said(page)).toContain(SAID);
+    await expect(page.getByText(SAID)).toHaveCount(1);
+    expect((await said(page)).split(SAID)).toHaveLength(2);
+  });
+}
+
+for (const module of Object.keys(OPENERS)) {
+  test(`${module}: an answer that ends with its last words is said once`, async ({ page, context }) => {
+    await openModule(page, context, module, true);
+    await field(page).fill('A calm book');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => said(page)).toContain(SAID);
+    await expect(page.locator('.aic-log, .aic-search-result')).toHaveAttribute('aria-busy', 'false');
     await expect(page.getByText(SAID)).toHaveCount(1);
     expect((await said(page)).split(SAID)).toHaveLength(2);
   });
