@@ -20,7 +20,7 @@ import { freeEnded, FreeInvitation, FreeLeft } from './FreeAnswers.tsx';
 import { offersPlan, PlanOffer } from './PlanOffer.tsx';
 import { useActionAttribute } from './moduleAnalytics.ts';
 import { ArrowIcon } from './icons.tsx';
-import { TurnBody } from './TurnBody.tsx';
+import { ModuleTurnBody } from './TurnBody.tsx';
 import type { TurnView } from './TurnBody.tsx';
 import { useFollowAnswer } from './useFollowAnswer.ts';
 import { endedFree, usedUp } from './useModuleChat.ts';
@@ -165,14 +165,16 @@ export interface ConversationProps extends TurnView {
 export function Conversation({ chat, intro, suggestions, ...view }: ConversationProps) {
   const { state } = useAiConnect();
   const offersPlans = offersPlan(chat.refusal, state);
-  // The last free answer ends the free answers as it starts, so the invitation waits for its end.
-  const invites = chat.turns.length > 0 && !chat.busy && !chat.pendingQuestion && freeEnded(state);
-  const logRef = useRef<HTMLDivElement>(null);
   const regionBusy = useRegionBusy(chat);
+  // The last free answer ends the free answers as it starts, so the invitation waits for its end, and for the log
+  // to stop being busy, so a screen reader says it.
+  const invites = chat.turns.length > 0 && !regionBusy && !chat.pendingQuestion && freeEnded(state);
+  const logRef = useRef<HTMLDivElement>(null);
   const onScroll = useFollowAnswer(logRef, chat);
   useScrollsMark(logRef);
   const attachments = useMemo(() => attachmentsSoFar(chat.turns), [chat.turns]);
   const empty = chat.turns.length === 0 && !chat.pendingQuestion;
+  const last = chat.turns.length - 1;
   return (
     <div ref={logRef} className="aic-log" role="log" aria-busy={regionBusy} onScroll={onScroll}>
       {empty ? <EmptyConversation intro={intro} suggestions={suggestions} onPick={chat.ask} /> : null}
@@ -180,8 +182,9 @@ export function Conversation({ chat, intro, suggestions, ...view }: Conversation
         {chat.turns.map((turn, index) => (
           <li key={index} className="aic-turn">
             <Question text={turn.question} attachments={turn.attachments} unread={turn.unread} />
-            <TurnBody turn={turn} view={view} stopped={Boolean(turn.stopped)} linkAllowed={chat.linkAllowed}
-              live={chat.busy && index === chat.turns.length - 1} attachments={attachments[index]} names={chat.names} />
+            <ModuleTurnBody turn={turn} view={view} stopped={Boolean(turn.stopped)} linkAllowed={chat.linkAllowed}
+              live={chat.busy && index === last} regionBusy={regionBusy && index === last}
+              attachments={attachments[index]} names={chat.names} />
           </li>
         ))}
         {chat.pendingQuestion ? (

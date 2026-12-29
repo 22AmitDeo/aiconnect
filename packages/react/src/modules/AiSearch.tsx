@@ -27,7 +27,7 @@ import { ModuleAnalytics } from './parts/moduleAnalytics.ts';
 import { moduleClass } from './parts/moduleClass.ts';
 import { ModuleFoot } from './parts/ModuleFoot.tsx';
 import { offersPlan, PlanOffer } from './parts/PlanOffer.tsx';
-import { TurnBody } from './parts/TurnBody.tsx';
+import { ModuleTurnBody } from './parts/TurnBody.tsx';
 import type { TurnView } from './parts/TurnBody.tsx';
 import { useDraftText } from './parts/useDraftText.ts';
 import { endedFree, usedUp, useModuleChat } from './parts/useModuleChat.ts';
@@ -53,7 +53,7 @@ function SearchResult(view: TurnView & { chat: ModuleChat }) {
   return (
     <div className="aic-search-result" role="region" aria-live="polite" aria-busy={regionBusy}>
       {turn ? (
-        <TurnBody turn={turn} view={view} live={chat.busy} stopped={Boolean(turn.stopped)}
+        <ModuleTurnBody turn={turn} view={view} live={chat.busy} regionBusy={regionBusy} stopped={Boolean(turn.stopped)}
           linkAllowed={chat.linkAllowed} attachments={turn.attachments ?? []} names={chat.names} />
       ) : <ConnectStep pending compact />}
       {offersPlans ? <PlanOffer onActive={chat.retry} /> : null}
